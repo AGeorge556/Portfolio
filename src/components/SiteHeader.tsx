@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Variants } from "framer-motion";
 import { Moon, Sun, Github, Linkedin } from "lucide-react";
@@ -40,6 +41,20 @@ const navLinksVariants: Variants = {
   }),
 };
 
+/** Past this many px of scroll the header shrinks onto a frosted bar. */
+const SCROLLED_AT = 40;
+
+function useScrolledPast(px: number) {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const update = () => setPast(window.scrollY > px);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [px]);
+  return past;
+}
+
 export default function SiteHeader({
   isDarkMode,
   isMenuOpen,
@@ -49,10 +64,12 @@ export default function SiteHeader({
   onToggleDarkMode,
   onNavigate,
 }: SiteHeaderProps) {
+  // The bar steps aside while the fullscreen menu is open; the menu paints its own backdrop.
+  const scrolled = useScrolledPast(SCROLLED_AT) && !isMenuOpen;
   return (
     <>
       <motion.header
-        className="site-header"
+        className={scrolled ? "site-header is-scrolled" : "site-header"}
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1, duration: 0.8, ease: "easeOut" }}
@@ -81,6 +98,7 @@ export default function SiteHeader({
             target="_blank"
             rel="noopener noreferrer"
             className="resume-btn"
+            data-magnetic
             style={{
               opacity: isMenuOpen ? 0 : 1,
               pointerEvents: isMenuOpen ? "none" : "auto",

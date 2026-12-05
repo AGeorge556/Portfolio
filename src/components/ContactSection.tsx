@@ -72,6 +72,7 @@ ${message}`;
         {/* Right - Form */}
         <motion.div
           className="contact-form-wrap"
+          data-spotlight
           initial={{ opacity: 0, x: 30 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
@@ -135,7 +136,7 @@ ${message}`;
               </div>
 
               <div className="contact-actions">
-                <button type="button" onClick={sendOnWhatsApp} className="contact-submit-btn contact-submit-btn--whatsapp">
+                <button type="button" onClick={sendOnWhatsApp} className="contact-submit-btn contact-submit-btn--whatsapp" data-magnetic>
                   Send on WhatsApp
                   <MessageCircle size={16} />
                 </button>

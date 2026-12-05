@@ -21,6 +21,7 @@ export default function ProjectCard({ project, index }: { project: Project; inde
     <>
       <div
         className="project-folder-wrapper"
+        data-tilt
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         style={{ zIndex: isHovered ? 100 : 1, position: "relative" }}
@@ -78,6 +79,7 @@ export default function ProjectCard({ project, index }: { project: Project; inde
             }}
             transition={{ type: "spring", stiffness: 120, damping: 14 }}
             className="folder-front"
+            data-spotlight
             style={{
               boxShadow: isHovered
                 ? "0 30px 40px rgba(0,0,0,0.6)"

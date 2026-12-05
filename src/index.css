@@ -1369,6 +1369,112 @@ h1, h2, h3, h4, h5, h6 {
 
 .exp-panel.is-active { pointer-events: auto; }
 
+.exp-rail-label { display: none; }
+
+/* Stacked stage (phones held upright): the rail runs across the top, the active
+   date is spelled out under it, and the role fills the rest of the screen. */
+@media (max-width: 899px) {
+  .exp-track {
+    height: calc(100vh + var(--exp-steps) * 60vh);
+    height: calc(100svh + var(--exp-steps) * 60svh);
+  }
+
+  .exp-stage {
+    height: 100vh;
+    height: 100svh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: stretch;
+    width: min(640px, 100% - 40px);
+    padding: 92px 0 68px; /* clears the fixed header and the back-to-top button */
+  }
+
+  .exp-rail { height: 44px; }
+
+  .exp-rail-stops {
+    grid-template-rows: none;
+    grid-template-columns: repeat(var(--exp-steps), minmax(0, 1fr));
+  }
+
+  .exp-rail::before {
+    top: 50%;
+    left: 0;
+    width: auto;
+    height: 1px;
+  }
+
+  .exp-rail li { justify-content: center; }
+
+  .exp-rail li::after {
+    left: 50%;
+    right: auto;
+    margin-left: -5px;
+  }
+
+  /* The whole column is the 44px tap target; the date text is kept for screen readers */
+  .exp-rail-stop {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    z-index: 1;
+  }
+
+  .exp-rail-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .exp-rail-fill {
+    top: 50%;
+    right: auto;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    margin-top: -1px;
+    transform-origin: left;
+  }
+
+  .exp-rail-marker {
+    top: 50%;
+    right: auto;
+    left: 0;
+    width: calc(100% / var(--exp-steps));
+    height: 12px;
+    margin-top: -6px;
+  }
+
+  .exp-rail-marker::after {
+    top: 0;
+    left: 50%;
+    margin: 0 0 0 -6px;
+  }
+
+  .exp-rail-label {
+    display: block;
+    margin: 4px 0 12px;
+    text-align: center;
+    font-family: var(--display-font);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+
+  .exp-panels { height: auto; }
+
+  /* A long role, or an opened "Show more", scrolls inside the panel */
+  .exp-panel {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding-bottom: 8px;
+  }
+}
+
 .exp-subtitle {
   margin-top: 88px;
   font-family: var(--display-font);

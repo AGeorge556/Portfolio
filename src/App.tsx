@@ -6,6 +6,7 @@ import {
   useTransform,
 } from "framer-motion";
 import {
+  ArrowUp,
   Code2,
   FileCode,
   Globe,
@@ -22,6 +23,7 @@ import LoadingScreen from "./components/LoadingScreen";
 import SiteHeader from "./components/SiteHeader";
 import HeroHud from "./components/HeroHud";
 import ProjectCard from "./components/ProjectCard";
+import PointerFx from "./components/PointerFx";
 import { useScrollLock } from "./hooks/useScrollLock";
 
 function useNearViewport(rootMargin = "400px") {
@@ -306,6 +308,17 @@ function AppContent({
         onToggleDarkMode={toggleDarkMode}
         onNavigate={scrollToSection}
       />
+      <PointerFx />
+      {/* Outside every section: their content-visibility would trap a fixed element */}
+      <button
+        type="button"
+        className={heroParked && !isMenuOpen ? "back-to-top is-visible" : "back-to-top"}
+        onClick={() => window.scrollTo({ top: 0 })}
+        aria-label="Back to top"
+        data-magnetic
+      >
+        <ArrowUp size={20} aria-hidden="true" />
+      </button>
 
       {/* Hero */}
       <section

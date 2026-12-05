@@ -14,6 +14,17 @@ import { certificates } from "./certificates/roomData";
 
 const VISIBLE_HIGHLIGHTS = 3;
 
+/** Below this width the stage stacks: rail across the top, the role underneath. */
+const STACKED_QUERY = "(max-width: 899px)";
+/**
+ * Where the scroll-driven stage runs: wide windows, and phones held upright.
+ * Short windows (landscape phones) and reduced motion get the static timeline.
+ */
+const PINNED_QUERY = [
+  "(min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)",
+  "(max-width: 899px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)",
+].join(", ");
+
 const credentialPrograms = certifications.filter((group) => group.credential);
 
 type Entry = {
@@ -152,8 +163,14 @@ function ExperienceStage() {
     setActive(Math.min(STEPS - 1, Math.floor(p * STEPS)));
   });
   const markerIndex = useTransform(scrollYProgress, markerInput, markerOutput);
-  const markerY = useTransform(markerIndex, (i) => `${i * 100}%`);
+  // The marker is one step long on the rail's axis, so 100% of itself is one stop.
+  const markerPos = useTransform(markerIndex, (i) => `${i * 100}%`);
   const fill = useTransform(markerIndex, (i) => (i + 0.5) / STEPS);
+  // Phones lay the rail across the top. Both axes are always set, so a resize
+  // across the breakpoint leaves no stale transform on the other one.
+  const horizontal = useMediaQuery(STACKED_QUERY);
+  const markerStyle = horizontal ? { x: markerPos, y: 0 } : { x: 0, y: markerPos };
+  const fillStyle = horizontal ? { scaleX: fill, scaleY: 1 } : { scaleX: 1, scaleY: fill };
 
   const scrollToStep = (step: number) => {
     const track = trackRef.current;
@@ -177,14 +194,16 @@ function ExperienceStage() {
                   aria-current={i === active ? "step" : undefined}
                   onClick={() => scrollToStep(i)}
                 >
-                  {entry.when}
+                  <span className="exp-rail-text">{entry.when}</span>
                 </button>
               </li>
             ))}
           </ol>
-          <motion.span className="exp-rail-fill" style={{ scaleY: fill }} aria-hidden="true" />
-          <motion.span className="exp-rail-marker" style={{ y: markerY }} aria-hidden="true" />
+          <motion.span className="exp-rail-fill" style={fillStyle} aria-hidden="true" />
+          <motion.span className="exp-rail-marker" style={markerStyle} aria-hidden="true" />
         </div>
+        {/* Phones: four dates won't fit across, so only the active one is spelled out */}
+        <p className="exp-rail-label" aria-hidden="true">{entries[active].when}</p>
         <div className="exp-panels">
           {entries.map((entry, i) => (
             <StagePanel
@@ -203,9 +222,7 @@ function ExperienceStage() {
 }
 
 export default function ExperienceSection() {
-  const pinned =
-    useMediaQuery("(min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)") &&
-    CSS.supports("overflow", "clip");
+  const pinned = useMediaQuery(PINNED_QUERY) && CSS.supports("overflow", "clip");
 
   return (
     <div className="exp-root">

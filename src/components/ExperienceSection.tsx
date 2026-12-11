@@ -1,8 +1,9 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   motion,
+  motionValue,
+  useMotionValue,
   useMotionValueEvent,
-  useScroll,
   useTransform,
   type MotionValue,
 } from "framer-motion";
@@ -61,6 +62,8 @@ const entries: Entry[] = [
 const STEPS = entries.length;
 // Width (in progress units) of each panel fade and of each marker hop
 const FADE = 0.25 / STEPS;
+/** Scroll distance per role, as a share of the stage height (feeds .exp-track's height). */
+const STEP_SHARE = 0.6;
 
 // The marker rests on stop k while entry k is readable and hops to k + 1
 // exactly while the panels cross-fade around boundary (k + 1) / STEPS.
@@ -128,12 +131,14 @@ function StagePanel({
   entry,
   index,
   progress,
+  pan,
   active,
   onFocusInactive,
 }: {
   entry: Entry;
   index: number;
   progress: MotionValue<number>;
+  pan: MotionValue<number>;
   active: boolean;
   onFocusInactive: () => void;
 }) {
@@ -150,19 +155,84 @@ function StagePanel({
       style={{ opacity, y }}
       onFocusCapture={active ? undefined : onFocusInactive}
     >
-      <EntryContent entry={entry} />
+      <motion.div className="exp-panel-body" style={{ y: pan }}>
+        <EntryContent entry={entry} />
+      </motion.div>
     </motion.div>
   );
 }
 
-function ExperienceStage() {
+/**
+ * Drives the stage from page scroll. A role taller than its panel pauses `progress`
+ * at its midpoint while the page scroll pans the text; the track grows by the same
+ * distance. Never make the panels scrollable instead: a nested scroller swallows
+ * touch swipes and the page looks frozen.
+ */
+function useStageScroll() {
   const trackRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: trackRef, offset: ["start start", "end end"] });
+  const progress = useMotionValue(0);
+  const [pans] = useState(() => entries.map(() => motionValue(0)));
+  const layout = useRef({ step: 0, overflow: entries.map(() => 0) });
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const stage = track?.querySelector<HTMLElement>(".exp-stage");
+    if (!track || !stage) return;
+    const bodies = [...track.querySelectorAll<HTMLElement>(".exp-panel-body")];
+
+    const update = () => {
+      const { step, overflow } = layout.current;
+      let rest = Math.max(0, -track.getBoundingClientRect().top);
+      overflow.forEach((extra, k) => {
+        const pan = Math.min(extra, Math.max(0, rest - (k + 0.5) * step));
+        pans[k].set(-pan);
+        rest -= pan;
+      });
+      progress.set(Math.min(1, rest / (STEPS * step)));
+    };
+
+    const measure = () => {
+      const overflow = bodies.map((body) =>
+        Math.max(0, body.offsetHeight - body.parentElement!.clientHeight),
+      );
+      // "Show less" while panned: give back the lost distance so the role stays put
+      const lost = overflow.reduce((sum, extra, k) => sum + Math.max(0, -pans[k].get() - extra), 0);
+      layout.current = { step: stage.offsetHeight * STEP_SHARE, overflow };
+      track.style.setProperty("--exp-extra", `${overflow.reduce((a, b) => a + b, 0)}px`);
+      if (lost > 0) window.scrollBy({ top: -lost, behavior: "instant" });
+      update();
+    };
+
+    measure(); // before any scroll event: update() divides by the measured step
+    const resizeObserver = new ResizeObserver(measure);
+    [stage, ...bodies].forEach((el) => resizeObserver.observe(el));
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("scroll", update);
+    };
+  }, [pans, progress]);
+
+  const scrollToStep = (target: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const { step, overflow } = layout.current;
+    const panned = overflow.slice(0, target).reduce((a, b) => a + b, 0);
+    window.scrollTo({
+      top: track.getBoundingClientRect().top + window.scrollY + (target + 0.5) * step + panned,
+    });
+  };
+
+  return { trackRef, progress, pans, scrollToStep };
+}
+
+function ExperienceStage() {
+  const { trackRef, progress, pans, scrollToStep } = useStageScroll();
   const [active, setActive] = useState(0);
-  useMotionValueEvent(scrollYProgress, "change", (p) => {
+  useMotionValueEvent(progress, "change", (p) => {
     setActive(Math.min(STEPS - 1, Math.floor(p * STEPS)));
   });
-  const markerIndex = useTransform(scrollYProgress, markerInput, markerOutput);
+  const markerIndex = useTransform(progress, markerInput, markerOutput);
   // The marker is one step long on the rail's axis, so 100% of itself is one stop.
   const markerPos = useTransform(markerIndex, (i) => `${i * 100}%`);
   const fill = useTransform(markerIndex, (i) => (i + 0.5) / STEPS);
@@ -172,17 +242,8 @@ function ExperienceStage() {
   const markerStyle = horizontal ? { x: markerPos, y: 0 } : { x: 0, y: markerPos };
   const fillStyle = horizontal ? { scaleX: fill, scaleY: 1 } : { scaleX: 1, scaleY: fill };
 
-  const scrollToStep = (step: number) => {
-    const track = trackRef.current;
-    if (!track) return;
-    const trackTop = track.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({
-      top: trackTop + ((step + 0.5) / STEPS) * (track.offsetHeight - window.innerHeight),
-    });
-  };
-
   return (
-    <div ref={trackRef} className="exp-track" style={{ "--exp-steps": STEPS } as CSSProperties}>
+    <div ref={trackRef} className="exp-track" style={{ "--exp-steps": STEPS, "--exp-step-share": STEP_SHARE } as CSSProperties}>
       <div className="exp-stage">
         <div className="exp-rail">
           <ol className="exp-rail-stops">
@@ -210,7 +271,8 @@ function ExperienceStage() {
               key={entry.key}
               entry={entry}
               index={i}
-              progress={scrollYProgress}
+              progress={progress}
+              pan={pans[i]}
               active={i === active}
               onFocusInactive={() => scrollToStep(i)}
             />

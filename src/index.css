@@ -1244,7 +1244,8 @@ h1, h2, h3, h4, h5, h6 {
 /* Pinned, scroll-driven stage (wide windows only; see ExperienceSection) */
 .exp-track {
   position: relative;
-  height: calc(100vh + var(--exp-steps) * 60vh);
+  /* --exp-extra: how far text taller than its panel has to pan (set by useStageScroll) */
+  height: calc(100vh * (1 + var(--exp-steps) * var(--exp-step-share)) + var(--exp-extra, 0px));
 }
 
 .exp-stage {
@@ -1369,14 +1370,19 @@ h1, h2, h3, h4, h5, h6 {
 
 .exp-panel.is-active { pointer-events: auto; }
 
+.exp-panel-body {
+  display: flex;
+  flex-direction: column;
+}
+
 .exp-rail-label { display: none; }
 
 /* Stacked stage (phones held upright): the rail runs across the top, the active
    date is spelled out under it, and the role fills the rest of the screen. */
 @media (max-width: 899px) {
   .exp-track {
-    height: calc(100vh + var(--exp-steps) * 60vh);
-    height: calc(100svh + var(--exp-steps) * 60svh);
+    height: calc(100vh * (1 + var(--exp-steps) * var(--exp-step-share)) + var(--exp-extra, 0px));
+    height: calc(100svh * (1 + var(--exp-steps) * var(--exp-step-share)) + var(--exp-extra, 0px));
   }
 
   .exp-stage {
@@ -1467,11 +1473,10 @@ h1, h2, h3, h4, h5, h6 {
 
   .exp-panels { height: auto; }
 
-  /* A long role, or an opened "Show more", scrolls inside the panel */
+  /* A long role, or an opened "Show more", is panned by the page scroll (useStageScroll) */
   .exp-panel {
-    overflow-y: auto;
+    overflow: clip;
     justify-content: flex-start;
-    padding-bottom: 8px;
   }
 }
 

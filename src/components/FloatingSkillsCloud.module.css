@@ -5,12 +5,15 @@
   min-height: 500px;
 }
 
+/* OrbitControls sets touch-action: none inline, which traps page swipes on the globe */
+.cloudRoot * { touch-action: pan-y !important; }
+
 .instruction {
   position: absolute;
   top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--nav-ink);
   font-family: var(--body-font), sans-serif;
   pointer-events: none;
   z-index: 20;

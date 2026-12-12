@@ -7,6 +7,11 @@ import {
 } from "framer-motion";
 import {
   ArrowUp,
+  BriefcaseBusiness,
+  FolderOpen,
+  Layers,
+  Mail,
+  UserRound,
   Code2,
   FileCode,
   Globe,
@@ -24,7 +29,6 @@ import SiteHeader from "./components/SiteHeader";
 import HeroHud from "./components/HeroHud";
 import ProjectCard from "./components/ProjectCard";
 import PointerFx from "./components/PointerFx";
-import { useScrollLock } from "./hooks/useScrollLock";
 
 function useNearViewport(rootMargin = "400px") {
   const ref = useRef<HTMLDivElement>(null);
@@ -47,6 +51,34 @@ function useNearViewport(rootMargin = "400px") {
   return { ref, isNear };
 }
 
+/**
+ * Smooth-scrolls to a section and corrects the landing: sections on the way mount and
+ * take their real height while the page is moving past them.
+ */
+let cancelScroll = () => {};
+function scrollToElement(el: HTMLElement) {
+  cancelScroll();
+  el.scrollIntoView({ behavior: "smooth" });
+  let lastY = -1;
+  let corrections = 0;
+  const timer = window.setInterval(() => {
+    const moving = window.scrollY !== lastY;
+    lastY = window.scrollY;
+    if (moving) return;
+    const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    if (atPageEnd || Math.abs(el.getBoundingClientRect().top) < 2 || corrections++ === 5) cancelScroll();
+    else el.scrollIntoView({ behavior: "smooth" });
+  }, 150);
+  // The visitor's own scroll always wins
+  const userEvents = ["wheel", "touchstart", "keydown"] as const;
+  cancelScroll = () => {
+    window.clearInterval(timer);
+    userEvents.forEach((type) => window.removeEventListener(type, cancelScroll));
+    cancelScroll = () => {};
+  };
+  userEvents.forEach((type) => window.addEventListener(type, cancelScroll, { passive: true }));
+}
+
 const FloatingSkillsCloud = React.lazy(
   () => import("./components/FloatingSkillsCloud"),
 );
@@ -58,12 +90,11 @@ const ContactSection = React.lazy(
 );
 
 const navLinks = [
-  { label: "HOME", id: "hero" },
-  { label: "ABOUT ME", id: "about" },
-  { label: "SKILLS", id: "skills" },
-  { label: "PROJECTS", id: "projects" },
-  { label: "EXPERIENCE", id: "experience" },
-  { label: "CONTACT", id: "contact" },
+  { label: "About", id: "about", icon: UserRound },
+  { label: "Skills", id: "skills", icon: Layers },
+  { label: "Projects", id: "projects", icon: FolderOpen },
+  { label: "Experience", id: "experience", icon: BriefcaseBusiness },
+  { label: "Contact", id: "contact", icon: Mail },
 ];
 
 const techBadges = [
@@ -111,8 +142,9 @@ const sectionBlobs = {
   experience: {
     dark: { backgroundColor: "#0b0d10", blobColor: "#b0e0e6" },
     light: { backgroundColor: "#e9f5f7", blobColor: "#7fbfc9" },
-    blobCount: 8,
-    mobileCount: 3,
+    // No moving outlines: they slid behind the pinned stage
+    blobCount: 0,
+    mobileCount: 0,
     blobSize: 340,
     blobComplexity: 160,
     blobSpeed: 0.65,
@@ -168,7 +200,7 @@ function SkillsCloudDeferred() {
 function ExperienceSectionDeferred() {
   const { ref, isNear } = useNearViewport("300px");
   return (
-    <div ref={ref}>
+    <div ref={ref} className="experience-mount">
       {isNear ? (
         <React.Suspense fallback={<div className="section-loading-fallback padded">Loading Experience...</div>}>
           <ExperienceSection />
@@ -202,7 +234,6 @@ function AppContent({
   isDarkMode: boolean;
   toggleDarkMode: () => void;
 }) {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
   const [heroParked, setHeroParked] = useState(false);
   const heroSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -230,8 +261,6 @@ function AppContent({
     [0.2, 0.65, 1],
   );
 
-  useScrollLock(isMenuOpen);
-
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -243,7 +272,7 @@ function AppContent({
       // threshold can never be met by a section several viewports tall.
       { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
     );
-    navLinks.forEach(({ id }) => {
+    ["hero", ...navLinks.map((link) => link.id)].forEach((id) => {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     });
@@ -265,8 +294,7 @@ function AppContent({
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-    setIsMenuOpen(false);
+    if (el) scrollToElement(el);
   };
 
   // Section blob configs — mobile uses fewer, smaller, simpler blobs for performance
@@ -301,10 +329,8 @@ function AppContent({
     <div className="page-root">
       <SiteHeader
         isDarkMode={isDarkMode}
-        isMenuOpen={isMenuOpen}
         activeSection={activeSection}
         navLinks={navLinks}
-        onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
         onToggleDarkMode={toggleDarkMode}
         onNavigate={scrollToSection}
       />
@@ -312,7 +338,7 @@ function AppContent({
       {/* Outside every section: their content-visibility would trap a fixed element */}
       <button
         type="button"
-        className={heroParked && !isMenuOpen ? "back-to-top is-visible" : "back-to-top"}
+        className={heroParked ? "back-to-top is-visible" : "back-to-top"}
         onClick={() => window.scrollTo({ top: 0 })}
         aria-label="Back to top"
         data-magnetic
@@ -325,7 +351,7 @@ function AppContent({
         id="hero"
         className={heroParked ? "hero-section hero-parked" : "hero-section"}
       >
-        <HeroHud badges={techBadges} />
+        <HeroHud badges={techBadges} onNavigate={scrollToSection} />
         <CursorLens
           baseImage="/assets/hero-top.webp"
           revealImage="/assets/hero-reveal.webp"
@@ -409,9 +435,6 @@ function AppContent({
               <p className="skills-description">
                 The languages, frameworks and tools I use across front-end,
                 back-end and mobile development, testing and deployment.
-                <br />
-                <br />
-                Drag and rotate the 3D cloud to explore them.
               </p>
             </div>
 
@@ -444,9 +467,7 @@ function AppContent({
         className="experience-section"
         blob={blobConfigs.experience}
       >
-        <SectionReveal>
-          <ExperienceSectionDeferred />
-        </SectionReveal>
+        <ExperienceSectionDeferred />
       </SectionBlock>
 
       {/* Contact */}

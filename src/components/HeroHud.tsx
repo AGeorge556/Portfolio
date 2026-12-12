@@ -10,9 +10,10 @@ type TechBadge = {
 
 type HeroHudProps = {
   badges: TechBadge[];
+  onNavigate: (id: string) => void;
 };
 
-export default function HeroHud({ badges }: HeroHudProps) {
+export default function HeroHud({ badges, onNavigate }: HeroHudProps) {
   return (
     <div className="hud-layer">
       <div className="badge-orbit">
@@ -37,7 +38,15 @@ export default function HeroHud({ badges }: HeroHudProps) {
 
       <div className="hero-bio">
         <span>Full Stack Developer</span>
-        <span>CS Graduate &mdash; Cairo, Egypt</span>
+        <span>CS Graduate, Cairo, Egypt</span>
+        <div className="hero-actions">
+          <button type="button" className="hero-btn hero-btn--primary" onClick={() => onNavigate("projects")} data-magnetic>
+            View projects
+          </button>
+          <button type="button" className="hero-btn" onClick={() => onNavigate("contact")} data-magnetic>
+            Get in touch
+          </button>
+        </div>
       </div>
     </div>
   );

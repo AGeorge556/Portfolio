@@ -17,6 +17,15 @@ export default function ProjectCard({ project, index }: { project: Project; inde
 
   useScrollLock(isExpanded);
 
+  useEffect(() => {
+    if (!isExpanded) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsExpanded(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isExpanded]);
+
   return (
     <>
       <div
@@ -43,9 +52,17 @@ export default function ProjectCard({ project, index }: { project: Project; inde
           {/* Paper card with content */}
           <motion.div
             layoutId={cardId}
+            role="button"
+            tabIndex={0}
+            aria-label={`View details: ${project.title}`}
             onClick={() => setIsExpanded(true)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              setIsExpanded(true);
+            }}
             animate={{
-              y: isHovered ? -220 : 0,
+              y: isHovered ? -150 : 0,
               scale: isHovered ? 1.02 : 1,
               rotateZ: isHovered ? (index % 2 === 0 ? 1 : -1) : 0,
               opacity: isExpanded ? 0 : 1,
@@ -60,14 +77,6 @@ export default function ProjectCard({ project, index }: { project: Project; inde
                 {project.nda && <span className="nda-chip">NDA</span>}
               </h3>
               <p className="paper-description">{project.description}</p>
-              <div className="tech-chips">
-                {project.technologies.slice(0, 5).map((tech) => (
-                  <span key={tech} className="tech-chip-compact">{tech}</span>
-                ))}
-              </div>
-            </div>
-            <div className="paper-hint" style={{ opacity: isHovered ? 1 : 0 }}>
-              Click to view details
             </div>
           </motion.div>
 
@@ -86,15 +95,13 @@ export default function ProjectCard({ project, index }: { project: Project; inde
                 : "0 8px 30px rgba(0,0,0,0.4), inset 0 2px 20px rgba(255,255,255,0.2)",
             }}
           >
-            <motion.div
-              animate={{ opacity: isHovered ? 0.4 : 1, scale: isHovered ? 0.95 : 1 }}
-              transition={{ duration: 0.3 }}
-              className="folder-front-icon"
-            >
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="rgba(255,255,255,0.9)" stroke="rgba(255,255,255,1)" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              </svg>
-            </motion.div>
+            <div className="folder-front-label">
+              <p className="folder-front-title">
+                {project.title}
+                {project.nda && <span className="nda-chip">NDA</span>}
+              </p>
+              <p className="folder-front-tech">{project.technologies.slice(0, 3).join(", ")}</p>
+            </div>
           </motion.div>
         </motion.div>
       </div>
@@ -113,7 +120,7 @@ export default function ProjectCard({ project, index }: { project: Project; inde
                   onClick={() => setIsExpanded(false)}
                 />
                 <motion.div layoutId={cardId} className="modal-card">
-                  <button onClick={() => setIsExpanded(false)} className="modal-close-btn">
+                  <button onClick={() => setIsExpanded(false)} className="modal-close-btn" aria-label="Close">
                     <X size={18} />
                   </button>
 

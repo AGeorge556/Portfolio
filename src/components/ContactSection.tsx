@@ -60,10 +60,10 @@ ${message}`;
           </div>
 
           <div className="contact-socials">
-            <a href="https://github.com/AGeorge556" target="_blank" rel="noopener noreferrer" className="contact-social-link">
+            <a href="https://github.com/AGeorge556" target="_blank" rel="noopener noreferrer" className="contact-social-link" aria-label="GitHub">
               <Github size={20} />
             </a>
-            <a href="https://www.linkedin.com/in/andrew-george-610535309" target="_blank" rel="noopener noreferrer" className="contact-social-link">
+            <a href="https://www.linkedin.com/in/andrew-george-610535309" target="_blank" rel="noopener noreferrer" className="contact-social-link" aria-label="LinkedIn">
               <Linkedin size={20} />
             </a>
           </div>
@@ -93,6 +93,7 @@ ${message}`;
                   <input
                     type="text"
                     name="name"
+                    aria-label="Your name"
                     placeholder="Your Name"
                     value={formData.name}
                     onChange={handleChange}
@@ -103,6 +104,7 @@ ${message}`;
                   <input
                     type="email"
                     name="email"
+                    aria-label="Your email"
                     placeholder="Your Email"
                     value={formData.email}
                     onChange={handleChange}
@@ -116,6 +118,7 @@ ${message}`;
                 <input
                   type="text"
                   name="subject"
+                  aria-label="Subject"
                   placeholder="Subject"
                   value={formData.subject}
                   onChange={handleChange}
@@ -126,6 +129,7 @@ ${message}`;
               <div className="form-group">
                 <textarea
                   name="message"
+                  aria-label="Your message"
                   placeholder="Your Message"
                   rows={5}
                   value={formData.message}

@@ -242,11 +242,11 @@ export default function FloatingSkillsCloud() {
   return (
     <div className={styles.cloudRoot}>
       <div className={styles.instruction}>
-        {isMobile ? "Drag to rotate \u2022 Pinch to zoom" : "Drag around \u2022 Scroll to zoom"}
+        {isMobile ? "Swipe sideways to spin" : "Drag to spin"}
       </div>
 
       <Canvas
-        camera={{ position: [0, 0, isMobile ? 12 : 15], fov: 60 }}
+        camera={{ position: [0, 0, isMobile ? 16 : 19], fov: 60 }}
         dpr={isMobile ? 1 : Math.min(window.devicePixelRatio, 2)}
         flat
         performance={{ min: 0.5 }}
@@ -259,8 +259,7 @@ export default function FloatingSkillsCloud() {
 
         <OrbitControls
           enablePan={false}
-          minDistance={isMobile ? 6 : 8}
-          maxDistance={isMobile ? 25 : 35}
+          enableZoom={false} // the wheel belongs to the page
         />
       </Canvas>
     </div>
